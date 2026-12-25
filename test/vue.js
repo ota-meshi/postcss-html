@@ -5,6 +5,32 @@ import postcssHtml from "postcss-html";
 const syntax = postcssHtml();
 
 describe("vue tests", () => {
+	it("extracts CSS after a self-closing script with src", () => {
+		const vue = [
+			"<template><p>Hello</p></template>",
+			'<script src="./external.js" />',
+			"<style>.a { color: red; }</style>",
+		].join("\n");
+
+		const root = syntax.parse(vue, { from: "test.vue" });
+		const declarations = [];
+		root.walkDecls((decl) => {
+			declarations.push(decl.toString());
+		});
+		expect(declarations).to.deep.equal(["color: red"]);
+	});
+
+	it("preserves an inline style after a self-closing style with src", () => {
+		const vue = [
+			"<template><p>Hello</p></template>",
+			'<style src="./external.css" />',
+			"<style>.a { color: red; }</style>",
+		].join("\n");
+
+		const root = syntax.parse(vue, { from: "test.vue" });
+		expect(root.toString()).to.equal(vue);
+	});
+
 	it("autoprefixer", () => {
 		return postcss([
 			autoprefixer({
